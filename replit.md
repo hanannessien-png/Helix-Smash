@@ -1,6 +1,6 @@
-# [Project name]
+# Neon Helix Drop
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A 3D neon arcade web game (helix-tower falling ball) with combo/fever mechanics, procedural infinite levels, a coin economy with store, daily/weekly/monthly rewards, achievements, local leaderboard, and an ad-placeholder layer. Frontend-only; all persistence is in localStorage.
 
 ## Run & Operate
 
@@ -22,7 +22,10 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/3d-game/src/components/3d/` — R3F scene (GameScene, Tower, Ball, Particles)
+- `artifacts/3d-game/src/components/ui/` — game screens (MainMenu, HUD, Store, Rewards, Achievements, Leaderboard, Settings, GameOver, LevelComplete)
+- `artifacts/3d-game/src/game/` — AdManager (AdMob placeholder layer), AudioSystem (Web Audio synth), LevelGenerator
+- `artifacts/3d-game/src/store/` — zustand stores: gameStore (ephemeral), saveStore (persisted via localStorage)
 
 ## Architecture decisions
 

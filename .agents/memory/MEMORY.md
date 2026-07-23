@@ -1,0 +1,1 @@
+- [WebGL in screenshots](webgl-screenshots.md) — the screenshot tool's headless browser cannot create WebGL contexts; 3D scenes show renderer errors there even when the app works on real devices.
