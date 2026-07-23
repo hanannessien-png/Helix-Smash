@@ -1,10 +1,8 @@
 import { useRef, useMemo, useEffect } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '@/store/gameStore';
-import { useSaveStore } from '@/store/saveStore';
-import { audioSystem, vibrate } from '@/game/AudioSystem';
 import * as THREE from 'three';
-import { LevelData, RingData } from '@/game/types';
+import { LevelData } from '@/game/types';
 
 interface TowerProps {
   levelData: LevelData;
@@ -13,69 +11,87 @@ interface TowerProps {
 
 export function Tower({ levelData, brokenRings }: TowerProps) {
   const rotation = useGameStore(state => state.rotation);
+  const levelColors = useGameStore(state => state.levelColors);
   const towerRef = useRef<THREE.Group>(null);
-  const { levelColors } = useGameStore();
 
   useFrame((state, delta) => {
     if (towerRef.current) {
-      // Smooth interpolation for rotation
       towerRef.current.rotation.y = THREE.MathUtils.lerp(
         towerRef.current.rotation.y,
         rotation,
-        10 * delta
+        15 * delta
       );
     }
   });
 
-  // Create cylinder geometries for segments
-  const breakableMat = useMemo(() => new THREE.MeshStandardMaterial({ 
+  const breakableMat = useMemo(() => new THREE.MeshPhysicalMaterial({ 
     color: levelColors.breakable,
-    emissive: levelColors.breakable,
-    emissiveIntensity: 0.5,
     roughness: 0.2,
-    metalness: 0.8
+    metalness: 0.1,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.1,
   }), [levelColors.breakable]);
 
-  const deadlyMat = useMemo(() => new THREE.MeshStandardMaterial({ 
+  const deadlyMat = useMemo(() => new THREE.MeshPhysicalMaterial({ 
     color: levelColors.deadly,
-    emissive: levelColors.deadly,
-    emissiveIntensity: 0.8,
-    roughness: 0.1,
-    metalness: 0.1
+    roughness: 0.6,
+    metalness: 0.8,
+    clearcoat: 0.5,
+    clearcoatRoughness: 0.4,
   }), [levelColors.deadly]);
 
-  // Central column
-  const columnGeom = useMemo(() => new THREE.CylinderGeometry(1, 1, levelData.rings.length * 3 + 10, 16), [levelData.rings.length]);
+  const columnGeom = useMemo(() => new THREE.CylinderGeometry(1.8, 1.8, levelData.rings.length * 3 + 10, 32), [levelData.rings.length]);
   const columnMat = useMemo(() => new THREE.MeshStandardMaterial({ 
-    color: 0x111111,
-    roughness: 0.9,
-    metalness: 0.1
-  }), []);
+    color: levelColors.pillar,
+    roughness: 0.8,
+    metalness: 0.2
+  }), [levelColors.pillar]);
 
-  // Memoize segment geometries per level — creating them in render churns
-  // GPU allocations on every rotation update and leaks memory on mobile.
-  const ringGeometries = useMemo(
-    () =>
-      levelData.rings.map((ring) =>
-        ring.segments.map((seg) => {
-          const thetaLength = seg.endAngle - seg.startAngle;
-          return new THREE.CylinderGeometry(
-            3, 3, 0.4, // radiusTop, radiusBottom, height
-            Math.max(3, Math.floor(thetaLength * 5)), // radialSegments
-            1, false,
-            seg.startAngle, thetaLength
-          );
-        })
-      ),
-    [levelData]
-  );
+  const ringGeometries = useMemo(() => {
+    return levelData.rings.map((ring) =>
+      ring.segments.map((seg) => {
+        const thetaLength = seg.endAngle - seg.startAngle;
+        const shape = new THREE.Shape();
+        
+        // Draw outer arc
+        shape.absarc(0, 0, 3.4, seg.startAngle, seg.endAngle, false);
+        // Draw line to inner arc
+        shape.lineTo(Math.cos(seg.endAngle) * 1.8, Math.sin(seg.endAngle) * 1.8);
+        // Draw inner arc (reverse direction)
+        shape.absarc(0, 0, 1.8, seg.endAngle, seg.startAngle, true);
+        // Draw line back to start
+        shape.lineTo(Math.cos(seg.startAngle) * 3.4, Math.sin(seg.startAngle) * 3.4);
 
-  // Dispose geometries when the level changes or the tower unmounts
+        const extrudeSettings = {
+          depth: 0.7,
+          bevelEnabled: true,
+          bevelSegments: 4,
+          steps: 1,
+          bevelSize: 0.06,
+          bevelThickness: 0.06,
+          curveSegments: Math.max(4, Math.floor(thetaLength * 12))
+        };
+        
+        const geom = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+        geom.rotateX(-Math.PI / 2);
+        geom.translate(0, -0.35, 0); 
+        
+        return geom;
+      })
+    );
+  }, [levelData]);
+
   useEffect(() => {
     return () => {
       ringGeometries.forEach((ring) => ring.forEach((g) => g.dispose()));
     };
   }, [ringGeometries]);
+
+  // Dispose replaced materials/geometry (recreated when level colors change)
+  useEffect(() => () => breakableMat.dispose(), [breakableMat]);
+  useEffect(() => () => deadlyMat.dispose(), [deadlyMat]);
+  useEffect(() => () => columnMat.dispose(), [columnMat]);
+  useEffect(() => () => columnGeom.dispose(), [columnGeom]);
 
   return (
     <group ref={towerRef}>
@@ -89,7 +105,9 @@ export function Tower({ levelData, brokenRings }: TowerProps) {
               <mesh 
                 key={sIdx} 
                 geometry={ringGeometries[index][sIdx]} 
-                material={seg.type === 'deadly' ? deadlyMat : breakableMat} 
+                material={seg.type === 'deadly' ? deadlyMat : breakableMat}
+                castShadow
+                receiveShadow
               />
             ))}
           </group>

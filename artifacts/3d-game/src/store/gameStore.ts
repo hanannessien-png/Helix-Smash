@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { LevelColors } from '@/game/types';
 
 export type Screen = 
   | 'loading' 
@@ -22,9 +23,10 @@ export interface GameState {
   checkpointLevel: number;
   isHolding: boolean;
   rotation: number;
-  levelColors: { breakable: string; deadly: string; background: string; glow: string };
+  levelColors: LevelColors;
   isAdPlaying: boolean;
   canContinue: boolean;
+  cameraShake: number;
   
   setScreen: (screen: Screen) => void;
   addScore: (pts: number) => void;
@@ -39,9 +41,20 @@ export interface GameState {
   setRotation: (rot: number) => void;
   setAdPlaying: (playing: boolean) => void;
   resetGame: (fromCheckpoint?: boolean) => void;
-  setLevelColors: (colors: GameState['levelColors']) => void;
+  setLevelColors: (colors: LevelColors) => void;
   setCanContinue: (can: boolean) => void;
+  addCameraShake: (amount: number) => void;
+  setCameraShake: (amount: number) => void;
 }
+
+const defaultColors: LevelColors = {
+  breakable: '#FF8A76',
+  deadly: '#2B2B36',
+  skyTop: '#FFD3A5',
+  skyBottom: '#FD6585',
+  glow: '#FF8A76',
+  pillar: '#201A23'
+};
 
 export const useGameStore = create<GameState>((set) => ({
   screen: 'menu',
@@ -53,16 +66,15 @@ export const useGameStore = create<GameState>((set) => ({
   checkpointLevel: 1,
   isHolding: false,
   rotation: 0,
-  levelColors: { breakable: '#ff00ff', deadly: '#00ffff', background: '#0a0a1a', glow: '#ff00ff' },
+  levelColors: defaultColors,
   isAdPlaying: false,
   canContinue: true,
+  cameraShake: 0,
   
   setScreen: (screen) => set({ screen }),
   
   addScore: (pts) => set((state) => ({ score: state.score + pts })),
   
-  // Fever is triggered by the game loop (GameScene) when combo reaches the
-  // threshold — addCombo only tracks combo + progress toward fever.
   addCombo: () => set((state) => {
     const newCombo = state.combo + 1;
     return {
@@ -71,11 +83,7 @@ export const useGameStore = create<GameState>((set) => ({
     };
   }),
   
-  resetCombo: () => set((state) => ({ 
-    combo: 0, 
-    fever: false, 
-    feverProgress: 0 
-  })),
+  resetCombo: () => set({ combo: 0, fever: false, feverProgress: 0 }),
   
   setFeverProgress: (val) => set({ feverProgress: val }),
   
@@ -85,7 +93,6 @@ export const useGameStore = create<GameState>((set) => ({
   
   nextLevel: () => set((state) => {
     const nextLvl = state.level + 1;
-    // Checkpoint every 5 levels
     const checkpoint = nextLvl % 5 === 0 ? nextLvl : state.checkpointLevel;
     return { 
       level: nextLvl, 
@@ -108,6 +115,10 @@ export const useGameStore = create<GameState>((set) => ({
   setLevelColors: (levelColors) => set({ levelColors }),
   
   setCanContinue: (canContinue) => set({ canContinue }),
+
+  addCameraShake: (amount) => set((state) => ({ cameraShake: Math.min(1, state.cameraShake + amount) })),
+  
+  setCameraShake: (amount) => set({ cameraShake: amount }),
   
   resetGame: (fromCheckpoint = false) => set((state) => ({
     score: fromCheckpoint ? state.score : 0,
@@ -119,6 +130,7 @@ export const useGameStore = create<GameState>((set) => ({
     rotation: 0,
     isHolding: false,
     canContinue: fromCheckpoint ? false : true,
-    screen: 'playing'
+    screen: 'playing',
+    cameraShake: 0
   }))
 }));

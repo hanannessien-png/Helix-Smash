@@ -1,97 +1,57 @@
 import { useGameStore } from '@/store/gameStore';
 import { useSaveStore } from '@/store/saveStore';
-import { ArrowLeft, Crown } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { useEffect, useState } from 'react';
-
-// Simulated local leaderboard data. In a real app this might use a backend or track multiple local profiles.
-// Here we just merge the player's high score with fake ones.
-const FAKE_SCORES: Array<{name: string, score: number, level: number, isPlayer?: boolean}> = [
-  { name: 'NEON_GOD', score: 15420, level: 35 },
-  { name: 'HELIX_KING', score: 12050, level: 28 },
-  { name: 'DROP_MASTER', score: 8900, level: 22 },
-  { name: 'CYBER_PUNK', score: 7500, level: 19 },
-  { name: 'VOID_WALKER', score: 5400, level: 15 },
-  { name: 'ARCADE_RAT', score: 3200, level: 10 },
-  { name: 'NOOB_123', score: 1500, level: 5 },
-];
+import { ArrowLeft } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 export function LeaderboardScreen() {
   const { screen, setScreen } = useGameStore();
-  const { highScore, highestLevel } = useSaveStore();
-  const [board, setBoard] = useState<any[]>([]);
-
-  useEffect(() => {
-    if (screen === 'leaderboard') {
-      const allScores = [...FAKE_SCORES];
-      if (highScore > 0) {
-        allScores.push({ name: 'YOU (LOCAL)', score: highScore, level: highestLevel, isPlayer: true });
-      }
-      allScores.sort((a, b) => b.score - a.score);
-      setBoard(allScores.slice(0, 10)); // Top 10
-    }
-  }, [screen, highScore, highestLevel]);
+  const { highScore } = useSaveStore();
 
   if (screen !== 'leaderboard') return null;
 
   return (
-    <div className="absolute inset-0 z-50 bg-background flex flex-col">
-      <div className="flex items-center p-4 border-b border-border bg-card">
-        <button onClick={() => setScreen('menu')} className="p-2">
-          <ArrowLeft className="w-6 h-6" />
-        </button>
-        <h2 className="text-xl font-black uppercase tracking-widest ml-4">Top Smashers</h2>
+    <motion.div 
+      initial={{ x: "-100%" }}
+      animate={{ x: 0 }}
+      exit={{ x: "-100%" }}
+      transition={{ type: "spring", bounce: 0, duration: 0.4 }}
+      className="absolute inset-0 z-50 bg-background/90 backdrop-blur-xl flex flex-col"
+    >
+      <div className="flex items-center gap-4 p-6 border-b border-white/10 glass-panel rounded-b-3xl">
+        <motion.button 
+          whileHover={{ scale: 1.1 }}
+          whileTap={{ scale: 0.9 }}
+          onClick={() => setScreen('menu')} 
+          className="p-3 glass-button rounded-full"
+        >
+          <ArrowLeft className="w-6 h-6 text-white" />
+        </motion.button>
+        <h2 className="text-2xl font-black uppercase tracking-widest text-white">Leaders</h2>
       </div>
 
-      <div className="flex-1 p-4 overflow-y-auto">
-        <div className="bg-card border border-border rounded-2xl overflow-hidden">
-          <div className="grid grid-cols-12 gap-2 p-3 bg-muted/50 border-b border-border text-xs font-bold text-muted-foreground uppercase tracking-wider">
-            <div className="col-span-2 text-center">Rank</div>
-            <div className="col-span-5">Player</div>
-            <div className="col-span-3 text-right">Score</div>
-            <div className="col-span-2 text-right">Lvl</div>
+      <div className="flex-1 p-6 overflow-y-auto no-scrollbar flex flex-col gap-4">
+        <div className="glass-panel p-5 rounded-3xl flex items-center justify-between border-2 border-white/20">
+          <div className="flex items-center gap-4">
+            <div className="font-black text-xl text-white/50 w-8">#1</div>
+            <div className="font-bold uppercase tracking-widest text-white">You</div>
           </div>
-          
-          <div className="flex flex-col">
-            {board.map((entry, idx) => (
-              <div 
-                key={idx} 
-                className={cn(
-                  "grid grid-cols-12 gap-2 p-4 border-b border-border/50 items-center last:border-0",
-                  entry.isPlayer && "bg-primary/10"
-                )}
-              >
-                <div className="col-span-2 flex justify-center">
-                  {idx === 0 ? (
-                    <Crown className="w-5 h-5 text-yellow-400" />
-                  ) : idx === 1 ? (
-                    <Crown className="w-5 h-5 text-gray-400" />
-                  ) : idx === 2 ? (
-                    <Crown className="w-5 h-5 text-amber-700" />
-                  ) : (
-                    <span className="font-mono text-muted-foreground">{idx + 1}</span>
-                  )}
-                </div>
-                <div className={cn(
-                  "col-span-5 font-bold uppercase truncate text-sm",
-                  entry.isPlayer ? "text-primary" : "text-white"
-                )}>
-                  {entry.name}
-                </div>
-                <div className={cn(
-                  "col-span-3 text-right font-mono font-bold",
-                  entry.isPlayer ? "text-white text-neon-glow" : "text-muted-foreground"
-                )}>
-                  {entry.score}
-                </div>
-                <div className="col-span-2 text-right font-mono text-xs text-muted-foreground">
-                  {entry.level}
-                </div>
-              </div>
-            ))}
-          </div>
+          <div className="font-mono text-xl font-black text-white">{highScore}</div>
         </div>
+
+        {[
+          { name: 'Smasher99', score: Math.max(0, highScore - 1200) },
+          { name: 'HelixKing', score: Math.max(0, highScore - 2500) },
+          { name: 'DropZone', score: Math.max(0, highScore - 4000) },
+        ].map((p, i) => (
+          <div key={i} className="glass-panel p-5 rounded-3xl flex items-center justify-between opacity-70">
+            <div className="flex items-center gap-4">
+              <div className="font-black text-xl text-white/30 w-8">#{i+2}</div>
+              <div className="font-bold uppercase tracking-widest text-white/80">{p.name}</div>
+            </div>
+            <div className="font-mono text-lg font-black text-white/80">{p.score}</div>
+          </div>
+        ))}
       </div>
-    </div>
+    </motion.div>
   );
 }

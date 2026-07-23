@@ -13,40 +13,48 @@ export function BreakParticles({ position, color, onComplete }: BreakParticlesPr
   
   const particles = useMemo(() => {
     const arr = [];
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < 24; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 1.8 + Math.random() * 1.6;
+      
       arr.push({
         position: new THREE.Vector3(
-          position[0] + (Math.random() - 0.5) * 2,
-          position[1] + (Math.random() - 0.5) * 1,
-          position[2] + (Math.random() - 0.5) * 2
+          position[0] + Math.cos(angle) * radius,
+          position[1] + (Math.random() - 0.5) * 1.5,
+          position[2] + Math.sin(angle) * radius
         ),
         velocity: new THREE.Vector3(
-          (Math.random() - 0.5) * 10,
-          Math.random() * 5 + 2,
-          (Math.random() - 0.5) * 10
+          Math.cos(angle) * (10 + Math.random() * 15),
+          Math.random() * 15 + 5,
+          Math.sin(angle) * (10 + Math.random() * 15)
         ),
         rotation: new THREE.Vector3(Math.random() * Math.PI, Math.random() * Math.PI, 0),
-        rotSpeed: new THREE.Vector3(Math.random() * 10, Math.random() * 10, 0),
-        scale: Math.random() * 0.5 + 0.2
+        rotSpeed: new THREE.Vector3(
+          (Math.random() - 0.5) * 20, 
+          (Math.random() - 0.5) * 20, 
+          (Math.random() - 0.5) * 20
+        ),
+        scale: Math.random() * 0.4 + 0.3
       });
     }
     return arr;
   }, [position]);
 
-  const mat = useMemo(() => new THREE.MeshStandardMaterial({
+  const mat = useMemo(() => new THREE.MeshPhysicalMaterial({
     color: color,
+    roughness: 0.3,
+    metalness: 0.1,
+    clearcoat: 1.0,
     emissive: color,
-    emissiveIntensity: 0.8,
-    roughness: 0.4
+    emissiveIntensity: 0.2
   }), [color]);
 
-  const geom = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
-
+  const geom = useMemo(() => new THREE.IcosahedronGeometry(1, 0), []);
   const age = useRef(0);
 
   useFrame((state, delta) => {
     age.current += delta;
-    if (age.current > 1) {
+    if (age.current > 1.2) {
       onComplete();
       return;
     }
@@ -54,11 +62,20 @@ export function BreakParticles({ position, color, onComplete }: BreakParticlesPr
     if (groupRef.current) {
       groupRef.current.children.forEach((child, i) => {
         const p = particles[i];
-        p.velocity.y -= 20 * delta; // Gravity
+        p.velocity.y -= 40 * delta; // Gravity
+        
+        // Air resistance
+        p.velocity.x *= (1 - delta * 2);
+        p.velocity.z *= (1 - delta * 2);
+        
         child.position.addScaledVector(p.velocity, delta);
         child.rotation.x += p.rotSpeed.x * delta;
         child.rotation.y += p.rotSpeed.y * delta;
-        child.scale.setScalar(p.scale * (1 - age.current)); // Shrink
+        child.rotation.z += p.rotSpeed.z * delta;
+        
+        // Shrink at the end
+        const scaleDecay = Math.max(0, 1 - Math.pow(age.current / 1.2, 3));
+        child.scale.setScalar(p.scale * scaleDecay);
       });
     }
   });
@@ -66,7 +83,7 @@ export function BreakParticles({ position, color, onComplete }: BreakParticlesPr
   return (
     <group ref={groupRef}>
       {particles.map((p, i) => (
-        <mesh key={i} geometry={geom} material={mat} position={p.position} />
+        <mesh key={i} geometry={geom} material={mat} position={p.position} castShadow />
       ))}
     </group>
   );

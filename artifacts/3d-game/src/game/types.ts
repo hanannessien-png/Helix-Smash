@@ -11,7 +11,16 @@ export interface RingData {
   segments: Segment[];
 }
 
+export interface LevelColors {
+  breakable: string;
+  deadly: string;
+  skyTop: string;
+  skyBottom: string;
+  glow: string;
+  pillar: string;
+}
+
 export interface LevelData {
   rings: RingData[];
-  colors: { breakable: string; deadly: string; background: string; glow: string };
+  colors: LevelColors;
 }

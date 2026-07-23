@@ -4,13 +4,12 @@ import { adManager } from '@/game/AdManager';
 import { Play, RotateCcw, Home, Video } from 'lucide-react';
 import { useState } from 'react';
 import { audioSystem } from '@/game/AudioSystem';
+import { motion } from 'framer-motion';
 
 export function GameOver() {
-  const { screen, score, level, resetGame, setScreen, canContinue, setCanContinue } = useGameStore();
+  const { score, level, resetGame, setScreen, canContinue, setCanContinue } = useGameStore();
   const { highScore } = useSaveStore();
   const [adLoading, setAdLoading] = useState(false);
-
-  if (screen !== 'gameover') return null;
 
   const handleContinue = async () => {
     setAdLoading(true);
@@ -18,9 +17,8 @@ export function GameOver() {
     adManager.showRewarded(
       () => {
         setAdLoading(false);
-        setCanContinue(false); // Only once per run
-        // Instead of fully resetting, just resume from checkpoint
-        resetGame(true); // fromCheckpoint = true
+        setCanContinue(false); 
+        resetGame(true); 
         audioSystem.playMusic();
       },
       () => {
@@ -33,25 +31,38 @@ export function GameOver() {
   const isNewBest = score > highScore && score > 0;
 
   return (
-    <div className="absolute inset-0 z-40 bg-background/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center animate-in fade-in zoom-in duration-300">
-      <div className="flex flex-col gap-2 w-full max-w-sm">
-        <h2 className="text-5xl font-black uppercase text-destructive tracking-tighter text-neon-glow drop-shadow-[0_0_10px_rgba(255,0,0,0.8)]">
+    <motion.div 
+      initial={{ opacity: 0, backdropFilter: "blur(0px)" }}
+      animate={{ opacity: 1, backdropFilter: "blur(12px)" }}
+      exit={{ opacity: 0, backdropFilter: "blur(0px)" }}
+      className="absolute inset-0 z-40 bg-black/40 flex flex-col items-center justify-center p-6 text-center"
+    >
+      <motion.div 
+        initial={{ scale: 0.9, y: 20 }}
+        animate={{ scale: 1, y: 0 }}
+        className="flex flex-col gap-2 w-full max-w-sm"
+      >
+        <h2 className="text-6xl font-black uppercase text-white tracking-tighter text-glow mb-2">
           SMASHED
         </h2>
         
         {isNewBest && (
-          <div className="text-yellow-400 font-bold uppercase tracking-widest text-sm animate-bounce">
+          <motion.div 
+            animate={{ y: [0, -5, 0] }}
+            transition={{ repeat: Infinity, duration: 1 }}
+            className="text-yellow-400 font-bold uppercase tracking-widest text-sm bg-yellow-400/20 py-1 px-3 rounded-full self-center"
+          >
             New Best Score!
-          </div>
+          </motion.div>
         )}
 
-        <div className="bg-card/50 border border-border rounded-3xl p-8 my-8 flex flex-col gap-6">
+        <div className="glass-panel rounded-[2rem] p-8 my-6 flex flex-col gap-6">
           <div className="flex flex-col gap-1">
-            <span className="text-muted-foreground uppercase text-xs font-bold tracking-widest">Score</span>
-            <span className="text-6xl font-mono font-black text-white">{score}</span>
+            <span className="text-white/60 uppercase text-xs font-bold tracking-widest">Score</span>
+            <span className="text-7xl font-mono font-black text-white">{score}</span>
           </div>
           
-          <div className="flex justify-between px-4 text-sm font-bold uppercase tracking-widest text-muted-foreground border-t border-border pt-6">
+          <div className="flex justify-between px-4 text-sm font-bold uppercase tracking-widest text-white/80 border-t border-white/10 pt-6">
             <span>Best: {Math.max(score, highScore)}</span>
             <span>Level: {level}</span>
           </div>
@@ -59,40 +70,45 @@ export function GameOver() {
 
         <div className="flex flex-col gap-4">
           {canContinue && (
-            <button 
+            <motion.button 
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
               onClick={handleContinue}
               disabled={adLoading}
-              className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold uppercase tracking-widest py-5 rounded-2xl flex items-center justify-center gap-3 border border-blue-400/50 relative overflow-hidden group"
+              className="w-full bg-white text-black font-black uppercase tracking-widest py-5 rounded-2xl flex items-center justify-center gap-3 shadow-[0_0_20px_rgba(255,255,255,0.3)] relative overflow-hidden group"
             >
-              <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform"></div>
               {adLoading ? (
-                <span className="animate-pulse">Loading Ad...</span>
+                <span className="animate-pulse">Loading...</span>
               ) : (
                 <>
                   <Video className="w-6 h-6" />
                   Continue (Ad)
                 </>
               )}
-            </button>
+            </motion.button>
           )}
 
           <div className="flex gap-4">
-            <button 
+            <motion.button 
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
               onClick={() => { resetGame(); setScreen('playing'); }}
-              className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground font-bold uppercase tracking-widest py-5 rounded-2xl flex items-center justify-center gap-3"
+              className="flex-1 glass-button text-white font-bold uppercase tracking-widest py-5 rounded-2xl flex items-center justify-center gap-3"
             >
               <RotateCcw className="w-6 h-6" />
               Restart
-            </button>
-            <button 
+            </motion.button>
+            <motion.button 
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
               onClick={() => { setScreen('menu'); }}
-              className="bg-card hover:bg-muted border border-border text-foreground font-bold p-5 rounded-2xl flex items-center justify-center"
+              className="glass-button text-white p-5 rounded-2xl flex items-center justify-center aspect-square"
             >
               <Home className="w-6 h-6" />
-            </button>
+            </motion.button>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

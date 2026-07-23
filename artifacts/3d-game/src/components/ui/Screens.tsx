@@ -9,6 +9,7 @@ import { SettingsScreen } from './SettingsScreen';
 import { LeaderboardScreen } from './LeaderboardScreen';
 import { InputOverlay } from './InputOverlay';
 import { useGameStore } from '@/store/gameStore';
+import { AnimatePresence } from 'framer-motion';
 
 export function Screens() {
   const screen = useGameStore(s => s.screen);
@@ -18,20 +19,21 @@ export function Screens() {
       <HUD />
       <InputOverlay />
       
-      <MainMenu />
-      <GameOver />
-      <LevelComplete />
-      <StoreScreen />
-      <RewardsScreen />
-      <AchievementsScreen />
-      <SettingsScreen />
-      <LeaderboardScreen />
+      <AnimatePresence mode="wait">
+        {screen === 'menu' && <MainMenu key="menu" />}
+        {screen === 'gameover' && <GameOver key="gameover" />}
+        {screen === 'levelcomplete' && <LevelComplete key="levelcomplete" />}
+        {screen === 'store' && <StoreScreen key="store" />}
+        {screen === 'rewards' && <RewardsScreen key="rewards" />}
+        {screen === 'achievements' && <AchievementsScreen key="achievements" />}
+        {screen === 'settings' && <SettingsScreen key="settings" />}
+        {screen === 'leaderboard' && <LeaderboardScreen key="leaderboard" />}
+      </AnimatePresence>
 
-      {/* Loading Screen Overlay - simple CSS transition on mount */}
       {screen === 'loading' && (
-        <div className="absolute inset-0 z-[100] bg-background flex flex-col items-center justify-center">
-          <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-          <div className="mt-4 font-bold uppercase tracking-widest text-primary animate-pulse text-neon-glow">LOADING</div>
+        <div className="absolute inset-0 z-[100] bg-black flex flex-col items-center justify-center">
+          <div className="w-16 h-16 border-4 border-white border-t-transparent rounded-full animate-spin"></div>
+          <div className="mt-4 font-black uppercase tracking-widest text-white animate-pulse text-glow">LOADING</div>
         </div>
       )}
     </>
