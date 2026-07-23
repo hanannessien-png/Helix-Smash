@@ -22,6 +22,7 @@ export function GameScene() {
   const { camera } = useThree();
   const screen = useGameStore(s => s.screen);
   const level = useGameStore(s => s.level);
+  const fever = useGameStore(s => s.fever);
   
   const [levelData, setLevelData] = useState<LevelData | null>(null);
   const [brokenRings, setBrokenRings] = useState<Set<number>>(new Set());
@@ -207,7 +208,7 @@ export function GameScene() {
       <pointLight position={[-10, 0, -10]} intensity={0.5} color={levelData.colors.glow} />
       
       <Tower levelData={levelData} brokenRings={brokenRings} />
-      <Ball position={ballPos.current} fever={useGameStore(s => s.fever)} />
+      <Ball position={ballPos.current} fever={fever} />
       
       {particles.map(p => (
         <BreakParticles 
