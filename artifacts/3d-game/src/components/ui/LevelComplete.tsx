@@ -1,9 +1,31 @@
 import { useGameStore } from '@/store/gameStore';
+import { adManager } from '@/game/AdManager';
 import { ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useState } from 'react';
 
 export function LevelComplete() {
   const { score, level, nextLevel, setScreen } = useGameStore();
+  const [adLoading, setAdLoading] = useState(false);
+
+  // Interstitial between levels — frequency-capped inside AdManager, and the
+  // game continues normally even if the ad fails to load.
+  const handleNext = async () => {
+    setAdLoading(true);
+    try {
+      // Never let a hanging/failing ad block progression — cap the wait.
+      await Promise.race([
+        adManager.showInterstitial(),
+        new Promise((resolve) => setTimeout(resolve, 6000)),
+      ]);
+    } catch {
+      // Ad errors are never fatal to gameplay.
+    } finally {
+      setAdLoading(false);
+      nextLevel();
+      setScreen('playing');
+    }
+  };
 
   return (
     <motion.div 
@@ -30,13 +52,18 @@ export function LevelComplete() {
         </div>
 
         <motion.button 
-          onClick={() => { nextLevel(); setScreen('playing'); }}
+          onClick={handleNext}
+          disabled={adLoading}
           className="w-full hyper-btn-primary py-6 text-2xl shadow-xl"
         >
-          <div className="flex items-center justify-center gap-3">
-            NEXT LEVEL
-            <ArrowRight className="w-8 h-8" />
-          </div>
+          {adLoading ? (
+            <span className="animate-pulse">Loading...</span>
+          ) : (
+            <div className="flex items-center justify-center gap-3">
+              NEXT LEVEL
+              <ArrowRight className="w-8 h-8" />
+            </div>
+          )}
         </motion.button>
       </motion.div>
     </motion.div>

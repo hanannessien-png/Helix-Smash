@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { LevelColors } from '@/game/types';
+import { useSaveStore } from './saveStore';
 
 export type Screen = 
   | 'loading' 
@@ -65,8 +66,10 @@ export const useGameStore = create<GameState>((set) => ({
   combo: 0,
   fever: false,
   feverProgress: 0,
-  level: 1,
-  checkpointLevel: 1,
+  // Resume from the highest level ever reached (persisted) — losing never
+  // sends the player back to level 1.
+  level: useSaveStore.getState().highestLevel || 1,
+  checkpointLevel: useSaveStore.getState().highestLevel || 1,
   isHolding: false,
   rotation: 0,
   levelColors: defaultColors,
@@ -98,6 +101,8 @@ export const useGameStore = create<GameState>((set) => ({
   nextLevel: () => set((state) => {
     const nextLvl = state.level + 1;
     const checkpoint = nextLvl % 5 === 0 ? nextLvl : state.checkpointLevel;
+    // Persist progress so the player can resume here after losing or closing.
+    useSaveStore.getState().recordLevel(nextLvl);
     return { 
       level: nextLvl, 
       checkpointLevel: checkpoint,
@@ -135,8 +140,13 @@ export const useGameStore = create<GameState>((set) => ({
     combo: 0,
     fever: false,
     feverProgress: 0,
-    level: fromCheckpoint ? state.checkpointLevel : 1,
-    checkpointLevel: fromCheckpoint ? state.checkpointLevel : 1,
+    // Losing restarts the SAME level, never level 1. Clamped to the persisted
+    // highest level so "reset progress" in settings still works.
+    level: Math.min(
+      fromCheckpoint ? state.checkpointLevel : state.level,
+      useSaveStore.getState().highestLevel || 1
+    ),
+    checkpointLevel: Math.min(state.checkpointLevel, useSaveStore.getState().highestLevel || 1),
     rotation: 0,
     isHolding: false,
     canContinue: fromCheckpoint ? false : true,

@@ -5,6 +5,8 @@ import { Screens } from '@/components/ui/Screens';
 import { useSaveStore } from '@/store/saveStore';
 import { useGameStore } from '@/store/gameStore';
 import { audioSystem } from '@/game/AudioSystem';
+import { adManager } from '@/game/AdManager';
+import { AdBanner } from '@/components/ui/AdBanner';
 import { Toaster } from '@/components/ui/toaster';
 
 function detectWebGL(): boolean {
@@ -40,6 +42,9 @@ export default function App() {
       }
     };
     document.addEventListener('pointerdown', initAudio, { once: true });
+    
+    // App-open ad on launch (cooldown handled inside AdManager)
+    adManager.showAppOpenAd();
     
     // Quick load simulation
     setTimeout(() => {
@@ -84,6 +89,8 @@ export default function App() {
 
         {/* UI Layer */}
         <Screens />
+        
+        <AdBanner />
         
         <Toaster />
       </div>

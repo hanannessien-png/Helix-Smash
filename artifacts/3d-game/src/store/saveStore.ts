@@ -33,6 +33,8 @@ export interface SaveState {
   unlockTrail: (id: string) => void;
   equipTrail: (id: string) => void;
   updateStats: (score: number, level: number, combo: number, platforms: number) => void;
+  /** Persist the highest level reached so the player resumes there, never from level 1. */
+  recordLevel: (level: number) => void;
   claimDaily: (reward: number) => void;
   resetStreak: () => void;
   unlockAchievement: (id: string, reward: number) => void;
@@ -100,6 +102,10 @@ export const useSaveStore = create<SaveState>()(
         bestCombo: Math.max(state.bestCombo, combo),
         gamesPlayed: state.gamesPlayed + 1,
         platformsBroken: state.platformsBroken + platforms
+      })),
+      
+      recordLevel: (level) => set((state) => ({
+        highestLevel: Math.max(state.highestLevel, level)
       })),
       
       claimDaily: (reward) => set((state) => ({
