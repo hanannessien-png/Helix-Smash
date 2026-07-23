@@ -14,11 +14,15 @@
 // ============================================================================
 export const AD_CONFIG = {
   enabled: true,
-  // --- PLACE YOUR REAL AD UNIT IDS HERE ---
-  appOpenAdUnitId: 'YOUR_APP_OPEN_AD_UNIT_ID',
-  bannerAdUnitId: 'YOUR_BANNER_AD_UNIT_ID',
-  interstitialAdUnitId: 'YOUR_INTERSTITIAL_AD_UNIT_ID',
-  rewardedAdUnitId: 'YOUR_REWARDED_AD_UNIT_ID',
+  // --- REAL ADMOB IDS (provided by the owner) ---
+  // Note: these are native AdMob unit IDs. They serve real ads only when the
+  // game runs inside the Android app (TWA/Bubblewrap — see PUBLISHING.md).
+  // In the plain web version they are stored here ready for the wrapper.
+  admobAppId: 'ca-app-pub-6225158226956884~9266218136',
+  appOpenAdUnitId: 'ca-app-pub-6225158226956884/1196156421',
+  bannerAdUnitId: 'ca-app-pub-6225158226956884/1176689133',
+  interstitialAdUnitId: 'ca-app-pub-6225158226956884/8823365007',
+  rewardedAdUnitId: 'ca-app-pub-6225158226956884/2653422332',
   // --- Behavior tuning ---
   appOpenCooldownMs: 4 * 60 * 60 * 1000, // show app-open ad at most every 4h
   interstitialCooldownMs: 3 * 60 * 1000, // at most one interstitial per 3 min

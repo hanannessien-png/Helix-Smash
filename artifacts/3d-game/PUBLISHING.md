@@ -46,9 +46,12 @@ Android, and it generates the AAB the same way.
 
 Ask the agent to add this file once you have the fingerprint — it takes one minute.
 
-## Step 4 — Where to put Ad Unit IDs
-All ad logic lives in **`src/game/AdManager.ts`** in the `AD_CONFIG` object at the top:
-- `appOpenAdUnitId`, `bannerAdUnitId`, `interstitialAdUnitId`, `rewardedAdUnitId`
+## Step 4 — Ad Unit IDs (ALREADY FILLED IN)
+All ad logic lives in **`src/game/AdManager.ts`** in the `AD_CONFIG` object at the top.
+The owner's real AdMob IDs are already stored there:
+- AdMob App ID: `ca-app-pub-6225158226956884~9266218136`
+- Banner: `.../1176689133` · App Open: `.../1196156421`
+- Interstitial: `.../8823365007` · Rewarded: `.../2653422332`
 - Cooldowns and frequency caps are configurable in the same object.
 
 Because the game runs as a web app inside the TWA, use **AdMob H5 Games Ads
