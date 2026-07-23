@@ -7,44 +7,40 @@ import { LevelData } from '@/game/types';
 interface TowerProps {
   levelData: LevelData;
   brokenRings: Set<number>;
+  /** Auto-rotation angle driven by the game loop (rad). */
+  rotationRef: React.MutableRefObject<number>;
 }
 
-export function Tower({ levelData, brokenRings }: TowerProps) {
-  const rotation = useGameStore(state => state.rotation);
+export function Tower({ levelData, brokenRings, rotationRef }: TowerProps) {
   const levelColors = useGameStore(state => state.levelColors);
   const towerRef = useRef<THREE.Group>(null);
 
-  useFrame((state, delta) => {
+  useFrame(() => {
     if (towerRef.current) {
-      towerRef.current.rotation.y = THREE.MathUtils.lerp(
-        towerRef.current.rotation.y,
-        rotation,
-        15 * delta
-      );
+      // Exact sync with the collision math — no lerp, no drift.
+      towerRef.current.rotation.y = rotationRef.current;
     }
   });
 
   const breakableMat = useMemo(() => new THREE.MeshPhysicalMaterial({ 
     color: levelColors.breakable,
-    roughness: 0.2,
+    roughness: 0.3,
     metalness: 0.1,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.1,
+    clearcoat: 0.3,
+    clearcoatRoughness: 0.2,
   }), [levelColors.breakable]);
 
-  const deadlyMat = useMemo(() => new THREE.MeshPhysicalMaterial({ 
+  const deadlyMat = useMemo(() => new THREE.MeshStandardMaterial({ 
     color: levelColors.deadly,
-    roughness: 0.6,
-    metalness: 0.8,
-    clearcoat: 0.5,
-    clearcoatRoughness: 0.4,
+    roughness: 0.8,
+    metalness: 0.1,
   }), [levelColors.deadly]);
 
   const columnGeom = useMemo(() => new THREE.CylinderGeometry(1.8, 1.8, levelData.rings.length * 3 + 10, 32), [levelData.rings.length]);
   const columnMat = useMemo(() => new THREE.MeshStandardMaterial({ 
     color: levelColors.pillar,
-    roughness: 0.8,
-    metalness: 0.2
+    roughness: 0.3,
+    metalness: 0.1
   }), [levelColors.pillar]);
 
   const ringGeometries = useMemo(() => {

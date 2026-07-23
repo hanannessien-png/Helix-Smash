@@ -14,18 +14,16 @@ export function SettingsScreen() {
       animate={{ x: 0 }}
       exit={{ x: "100%" }}
       transition={{ type: "spring", bounce: 0, duration: 0.4 }}
-      className="absolute inset-0 z-50 bg-background/90 backdrop-blur-xl flex flex-col"
+      className="absolute inset-0 z-50 bg-slate-50 flex flex-col"
     >
-      <div className="flex items-center gap-4 p-6 border-b border-white/10 glass-panel rounded-b-3xl">
+      <div className="flex items-center gap-4 p-6 bg-white border-b-4 border-slate-200 shadow-sm z-10">
         <motion.button 
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
           onClick={() => setScreen('menu')} 
-          className="p-3 glass-button rounded-full"
+          className="p-3 hyper-btn !rounded-full"
         >
-          <ArrowLeft className="w-6 h-6 text-white" />
+          <ArrowLeft className="w-6 h-6 text-slate-800" />
         </motion.button>
-        <h2 className="text-2xl font-black uppercase tracking-widest text-white">Settings</h2>
+        <h2 className="text-2xl font-black uppercase tracking-widest text-slate-800">Settings</h2>
       </div>
 
       <div className="p-6 flex flex-col gap-4">
@@ -39,12 +37,12 @@ export function SettingsScreen() {
 
 function SettingRow({ icon, label, checked, onChange }: any) {
   return (
-    <div className="glass-panel p-5 rounded-3xl flex items-center justify-between">
-      <div className="flex items-center gap-4 text-white">
-        <div className="p-2 bg-white/10 rounded-full">{icon}</div>
-        <span className="font-bold uppercase tracking-widest text-sm">{label}</span>
+    <div className="hyper-panel p-5 flex items-center justify-between">
+      <div className="flex items-center gap-4 text-slate-700">
+        <div className="p-3 bg-slate-100 rounded-full border-2 border-slate-200">{icon}</div>
+        <span className="font-black uppercase tracking-widest">{label}</span>
       </div>
-      <Switch checked={checked} onCheckedChange={onChange} />
+      <Switch checked={checked} onCheckedChange={onChange} className="scale-125" />
     </div>
   );
 }

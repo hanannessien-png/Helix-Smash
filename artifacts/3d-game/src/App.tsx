@@ -73,8 +73,8 @@ export default function App() {
               <GameScene />
             </Canvas>
           ) : (
-            <div className="absolute inset-0 flex items-center justify-center p-8 text-center bg-background/80 backdrop-blur-md">
-              <p className="text-sm text-white/60 font-bold uppercase tracking-widest leading-relaxed">
+            <div className="absolute inset-0 flex items-center justify-center p-8 text-center bg-white/90 backdrop-blur-md">
+              <p className="text-sm text-slate-600 font-black uppercase tracking-widest leading-relaxed">
                 This device or browser does not support 3D graphics (WebGL).
                 <br/><br/>Please try a different browser or device to play.
               </p>

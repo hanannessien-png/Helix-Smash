@@ -4,13 +4,7 @@ import { ArrowLeft, Sparkles, Lock, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
 
-const SKINS = [
-  { id: 'default', name: 'Standard', cost: 0, color: '#ffffff' },
-  { id: 'plasma', name: 'Plasma', cost: 100, color: '#00E5FF' },
-  { id: 'void', name: 'Void', cost: 250, color: '#aa00ff' },
-  { id: 'magma', name: 'Magma', cost: 500, color: '#FF4E50' },
-  { id: 'ghost', name: 'Ghost', cost: 1000, color: '#00FFA3' },
-];
+import { SKINS } from '@/game/skins';
 
 export function StoreScreen() {
   const { coins, unlocks, equippedSkin, equipSkin, unlockSkin, spendCoins } = useSaveStore();
@@ -33,23 +27,21 @@ export function StoreScreen() {
       animate={{ y: 0 }}
       exit={{ y: "100%" }}
       transition={{ type: "spring", bounce: 0, duration: 0.4 }}
-      className="absolute inset-0 z-50 bg-background/90 backdrop-blur-xl flex flex-col"
+      className="absolute inset-0 z-50 bg-slate-50 flex flex-col"
     >
-      <div className="flex items-center justify-between p-6 border-b border-white/10 glass-panel rounded-b-3xl">
+      <div className="flex items-center justify-between p-6 bg-white border-b-4 border-slate-200 shadow-sm z-10">
         <div className="flex items-center gap-4">
           <motion.button 
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
             onClick={() => setScreen('menu')} 
-            className="p-3 glass-button rounded-full"
+            className="p-3 hyper-btn !rounded-full"
           >
-            <ArrowLeft className="w-6 h-6 text-white" />
+            <ArrowLeft className="w-6 h-6 text-slate-800" />
           </motion.button>
-          <h2 className="text-2xl font-black uppercase tracking-widest text-white">Store</h2>
+          <h2 className="text-2xl font-black uppercase tracking-widest text-slate-800">Store</h2>
         </div>
-        <div className="glass-panel px-4 py-2 rounded-full flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-yellow-400" />
-          <span className="font-bold text-yellow-400 font-mono text-lg">{coins}</span>
+        <div className="bg-slate-100 border-2 border-slate-200 px-4 py-2 rounded-full flex items-center gap-2">
+          <Sparkles className="w-5 h-5 text-yellow-500" />
+          <span className="font-black text-yellow-600 text-lg">{coins}</span>
         </div>
       </div>
 
@@ -68,32 +60,32 @@ export function StoreScreen() {
                 key={skin.id}
                 onClick={() => handlePurchase(skin.id, skin.cost)}
                 className={cn(
-                  "glass-panel rounded-3xl p-5 flex flex-col items-center gap-5 cursor-pointer transition-all border-2",
-                  isEquipped ? "border-white bg-white/20" : "border-transparent hover:bg-white/10",
-                  !isUnlocked && !canAfford && "opacity-50"
+                  "hyper-panel p-5 flex flex-col items-center gap-5 cursor-pointer transition-all",
+                  isEquipped ? "border-blue-500 bg-blue-50" : "",
+                  !isUnlocked && !canAfford && "opacity-60"
                 )}
               >
                 <div 
-                  className="w-20 h-20 rounded-full shadow-2xl border-4 border-white/20"
-                  style={{ backgroundColor: skin.color, boxShadow: `0 0 30px ${skin.color}80` }}
+                  className="w-20 h-20 rounded-full shadow-lg border-4 border-white"
+                  style={{ backgroundColor: skin.color }}
                 />
                 
                 <div className="text-center w-full">
-                  <div className="font-bold uppercase tracking-wider text-sm text-white">{skin.name}</div>
+                  <div className="font-black uppercase tracking-wider text-sm text-slate-700">{skin.name}</div>
                   
                   <div className="mt-3">
                     {isEquipped ? (
-                      <div className="bg-white text-black text-xs font-black py-2 px-3 rounded-full flex justify-center items-center gap-1">
+                      <div className="bg-blue-500 text-white text-xs font-black py-2 px-3 rounded-full flex justify-center items-center gap-1 shadow-sm">
                         <Check className="w-4 h-4" /> EQUIPPED
                       </div>
                     ) : isUnlocked ? (
-                      <div className="glass-button text-white text-xs font-bold py-2 px-3 rounded-full">
+                      <div className="bg-slate-200 text-slate-700 text-xs font-black py-2 px-3 rounded-full shadow-sm">
                         EQUIP
                       </div>
                     ) : (
                       <div className={cn(
-                        "text-xs font-bold py-2 px-3 rounded-full flex justify-center items-center gap-1 font-mono",
-                        canAfford ? "bg-yellow-400 text-black" : "bg-white/10 text-white/50"
+                        "text-xs font-black py-2 px-3 rounded-full flex justify-center items-center gap-1 shadow-sm",
+                        canAfford ? "bg-yellow-400 text-yellow-900 border border-yellow-500" : "bg-slate-200 text-slate-500"
                       )}>
                         {!canAfford && <Lock className="w-3 h-3" />}
                         {skin.cost}

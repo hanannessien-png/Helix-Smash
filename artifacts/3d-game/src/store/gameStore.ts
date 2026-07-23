@@ -27,6 +27,8 @@ export interface GameState {
   isAdPlaying: boolean;
   canContinue: boolean;
   cameraShake: number;
+  /** 0..1 — fraction of the tower cleared, for the HUD progress bar. */
+  levelProgress: number;
   
   setScreen: (screen: Screen) => void;
   addScore: (pts: number) => void;
@@ -45,15 +47,16 @@ export interface GameState {
   setCanContinue: (can: boolean) => void;
   addCameraShake: (amount: number) => void;
   setCameraShake: (amount: number) => void;
+  setLevelProgress: (progress: number) => void;
 }
 
 const defaultColors: LevelColors = {
-  breakable: '#FF8A76',
-  deadly: '#2B2B36',
-  skyTop: '#FFD3A5',
-  skyBottom: '#FD6585',
-  glow: '#FF8A76',
-  pillar: '#201A23'
+  breakable: '#00D1FF',
+  deadly: '#1A1A24',
+  skyTop: '#B5E8FF',
+  skyBottom: '#FFFFFF',
+  glow: '#00D1FF',
+  pillar: '#F9FAFB'
 };
 
 export const useGameStore = create<GameState>((set) => ({
@@ -70,6 +73,7 @@ export const useGameStore = create<GameState>((set) => ({
   isAdPlaying: false,
   canContinue: true,
   cameraShake: 0,
+  levelProgress: 0,
   
   setScreen: (screen) => set({ screen }),
   
@@ -100,7 +104,11 @@ export const useGameStore = create<GameState>((set) => ({
       rotation: 0,
       combo: 0,
       fever: false,
-      feverProgress: 0
+      feverProgress: 0,
+      levelProgress: 0,
+      // Player may still be holding when the last ring breaks — never carry
+      // the smash input into the next level.
+      isHolding: false
     };
   }),
   
@@ -120,6 +128,8 @@ export const useGameStore = create<GameState>((set) => ({
   
   setCameraShake: (amount) => set({ cameraShake: amount }),
   
+  setLevelProgress: (levelProgress) => set({ levelProgress }),
+  
   resetGame: (fromCheckpoint = false) => set((state) => ({
     score: fromCheckpoint ? state.score : 0,
     combo: 0,
@@ -131,6 +141,7 @@ export const useGameStore = create<GameState>((set) => ({
     isHolding: false,
     canContinue: fromCheckpoint ? false : true,
     screen: 'playing',
-    cameraShake: 0
+    cameraShake: 0,
+    levelProgress: 0
   }))
 }));

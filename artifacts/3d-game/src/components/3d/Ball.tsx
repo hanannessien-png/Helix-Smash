@@ -1,6 +1,7 @@
 import { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useGameStore } from '@/store/gameStore';
+import { useSaveStore } from '@/store/saveStore';
+import { getSkinColor } from '@/game/skins';
 import * as THREE from 'three';
 import { Trail } from '@react-three/drei';
 
@@ -13,32 +14,31 @@ interface BallProps {
 export function Ball({ position, fever, velocity }: BallProps) {
   const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
-  const levelColors = useGameStore(s => s.levelColors);
+  // The equipped store skin drives the ball's color — purchases are visible.
+  const equippedSkin = useSaveStore(s => s.equippedSkin);
+  const ballColor = getSkinColor(equippedSkin);
 
   const normalMat = useMemo(() => new THREE.MeshPhysicalMaterial({
-    color: 0xffffff,
-    metalness: 0.2,
-    roughness: 0.1,
-    clearcoat: 1.0,
+    color: ballColor,
+    metalness: 0.1,
+    roughness: 0.2,
+    clearcoat: 0.8,
     clearcoatRoughness: 0.1,
-    emissive: levelColors.glow,
-    emissiveIntensity: 0.4
-  }), [levelColors.glow]);
+  }), [ballColor]);
 
-  const feverMat = useMemo(() => new THREE.MeshPhysicalMaterial({
+  const feverMat = useMemo(() => new THREE.MeshStandardMaterial({
     color: 0xffffff,
+    roughness: 0.1,
     metalness: 0.0,
-    roughness: 0.0,
-    clearcoat: 1.0,
-    emissive: 0xffffff,
-    emissiveIntensity: 2.0
+    emissive: 0xffdddd,
+    emissiveIntensity: 0.5
   }), []);
 
   // Dispose replaced material when glow color changes between levels
   useEffect(() => () => normalMat.dispose(), [normalMat]);
   useEffect(() => () => feverMat.dispose(), [feverMat]);
 
-  const trailColor = useMemo(() => fever ? new THREE.Color(0xffffff) : new THREE.Color(levelColors.glow), [fever, levelColors.glow]);
+  const trailColor = useMemo(() => fever ? new THREE.Color(0xffffff) : new THREE.Color(ballColor), [fever, ballColor]);
 
   useFrame((state, delta) => {
     if (groupRef.current) {
@@ -62,8 +62,8 @@ export function Ball({ position, fever, velocity }: BallProps) {
   return (
     <group ref={groupRef}>
       <Trail
-        width={1.2}
-        length={fever ? 15 : 6}
+        width={1.0}
+        length={fever ? 15 : 4}
         color={trailColor}
         attenuation={(t) => t * t}
         local={false}

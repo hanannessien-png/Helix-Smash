@@ -36,6 +36,9 @@ export function GameScene() {
   const currentRingIdx = useRef(0);
   const particleIdCounter = useRef(0);
   const baseCameraY = useRef(7);
+  // Tower auto-rotation (Stack Ball style): the game spins the tower itself,
+  // the player never rotates it. Kept in a ref so no re-renders per frame.
+  const rotationRef = useRef(0);
 
   // Initialize level
   useEffect(() => {
@@ -50,10 +53,14 @@ export function GameScene() {
       ballVelocityY.current = BOUNCE_VELOCITY;
       currentRingIdx.current = 0;
       baseCameraY.current = 7;
+      rotationRef.current = 0;
       setBrokenRings(new Set());
       setParticles([]);
-      store.setRotation(0);
       store.setCameraShake(0);
+      store.setLevelProgress(0);
+      // Safety: InputOverlay unmounts on screen changes without a pointer-up,
+      // so always start a level with the smash input released.
+      store.setIsHolding(false);
     }
   }, [level, screen]);
 
@@ -63,6 +70,9 @@ export function GameScene() {
     
     // Fresh state read every frame — no render subscription needed here
     const store = useGameStore.getState();
+    
+    // The tower spins on its own; speed and direction come from the level.
+    rotationRef.current += levelData.rotationSpeed * delta;
     
     // Fever logic
     if (store.fever) {
@@ -109,66 +119,78 @@ export function GameScene() {
         if (brokenRings.has(currentRingIdx.current)) {
           ballPos.current[1] = nextY;
         } else {
-          // Check angle collision
-          let effectiveAngle = (-store.rotation) % (Math.PI * 2);
-          if (effectiveAngle < 0) effectiveAngle += Math.PI * 2;
-          
-          let hitSegment = null;
+          // The ball sits at world angle +PI/2 (x=0, z>0). Extruded ring
+          // segments at local angle `a` appear at world angle (-a - R) after
+          // the group's Y-rotation R, so the segment under the ball satisfies
+          // a ≡ -R - PI/2 (mod 2PI).
           const TWO_PI = Math.PI * 2;
+          let effectiveAngle = (-rotationRef.current - Math.PI / 2) % TWO_PI;
+          if (effectiveAngle < 0) effectiveAngle += TWO_PI;
+          
+          // Exact ball-center containment — no margin. Margins at segment
+          // boundaries could pick the WRONG neighbor (unfair deadly deaths)
+          // and could close narrow gaps entirely. The segment visually under
+          // the ball's center is the one that decides.
+          let hitSegment = null;
           for (const seg of ring.segments) {
             const segLength = seg.endAngle - seg.startAngle;
             const rel = (((effectiveAngle - seg.startAngle) % TWO_PI) + TWO_PI) % TWO_PI;
-            const margin = 0.2; 
-            if (rel <= segLength + margin || rel >= TWO_PI - margin) {
+            if (rel < segLength) {
               hitSegment = seg;
               break;
             }
           }
 
-          if (!hitSegment) {
-            // Passed through gap
-            ballPos.current[1] = nextY;
+          const advanceRing = () => {
             currentRingIdx.current++;
-            store.addScore(10 * (store.combo + 1));
-            store.addCombo();
-            store.addCameraShake(0.1); 
-            
+            store.setLevelProgress(currentRingIdx.current / levelData.rings.length);
+          };
+          const maybeStartFever = () => {
             const fresh = useGameStore.getState();
             if (!fresh.fever && fresh.combo >= FEVER_COMBO_THRESHOLD) {
               fresh.startFever();
               audioSystem.playFever();
               vibrate([100, 50, 100, 50, 100]);
             }
-          } else {
-            // Hit segment
-            if (store.fever) {
-              smashRing(currentRingIdx.current, hitSegment.type === 'deadly' ? levelData.colors.deadly : levelData.colors.breakable);
-              ballPos.current[1] = nextY; 
-              currentRingIdx.current++;
-              store.addScore(50);
-              store.addCameraShake(0.4);
-            } else if (store.isHolding) {
-              if (hitSegment.type === 'deadly') {
-                handleDeath();
-              } else {
-                smashRing(currentRingIdx.current, levelData.colors.breakable);
-                ballPos.current[1] = nextY;
-                currentRingIdx.current++;
-                store.addScore(20 * (store.combo + 1));
-                store.addCameraShake(0.2);
-              }
+          };
+
+          if (!hitSegment) {
+            // Free gap — the ball drops straight through
+            ballPos.current[1] = nextY;
+            advanceRing();
+            store.addScore(10 * (store.combo + 1));
+            store.addCombo();
+            store.addCameraShake(0.08);
+            maybeStartFever();
+          } else if (store.fever) {
+            // Fever smashes everything, deadly included
+            smashRing(currentRingIdx.current, hitSegment.type === 'deadly' ? levelData.colors.deadly : levelData.colors.breakable);
+            ballPos.current[1] = nextY; 
+            advanceRing();
+            store.addScore(50);
+            store.addCombo();
+            store.addCameraShake(0.35);
+          } else if (store.isHolding) {
+            // Smashing down: deadly kills, breakable shatters
+            if (hitSegment.type === 'deadly') {
+              handleDeath();
             } else {
-              if (hitSegment.type === 'deadly') {
-                handleDeath();
-              } else {
-                // Bounce
-                ballVelocityY.current = BOUNCE_VELOCITY;
-                ballPos.current[1] = ring.y + 0.35 + hitRadius; 
-                store.resetCombo();
-                audioSystem.playBounce();
-                vibrate(10);
-              }
+              smashRing(currentRingIdx.current, levelData.colors.breakable);
+              ballPos.current[1] = nextY;
+              advanceRing();
+              store.addScore(20 * (store.combo + 1));
+              store.addCombo();
+              store.addCameraShake(0.18);
+              maybeStartFever();
             }
+          } else {
+            // Not holding — bouncing is ALWAYS safe, even on deadly segments.
+            // The player waits here for the right moment to press.
+            ballVelocityY.current = BOUNCE_VELOCITY;
+            ballPos.current[1] = ring.y + 0.35 + hitRadius; 
+            store.resetCombo();
+            audioSystem.playBounce();
+            vibrate(10);
           }
         }
       } else {
@@ -211,12 +233,12 @@ export function GameScene() {
 
   return (
     <>
-      <ambientLight intensity={1.5} />
-      <directionalLight position={[10, 20, 10]} intensity={2.5} castShadow shadow-mapSize={[1024, 1024]} />
-      <pointLight position={[-5, 5, -5]} intensity={1.5} color={levelData.colors.glow} />
+      <ambientLight intensity={2.0} />
+      <directionalLight position={[10, 20, 10]} intensity={2.0} castShadow shadow-mapSize={[1024, 1024]} />
+      <pointLight position={[-5, 5, -5]} intensity={0.5} color={levelData.colors.glow} />
       <Environment preset="city" />
       
-      <Tower levelData={levelData} brokenRings={brokenRings} />
+      <Tower levelData={levelData} brokenRings={brokenRings} rotationRef={rotationRef} />
       <Ball position={ballPos.current} fever={fever} velocity={ballVelocityY.current} />
       
       {particles.map(p => (
@@ -229,8 +251,7 @@ export function GameScene() {
       ))}
 
       <EffectComposer multisampling={4}>
-        <Bloom luminanceThreshold={1.0} mipmapBlur intensity={1.0} levels={4} />
-        <Vignette eskil={false} offset={0.1} darkness={0.4} />
+        <Bloom luminanceThreshold={1.2} mipmapBlur intensity={0.4} levels={3} />
       </EffectComposer>
     </>
   );

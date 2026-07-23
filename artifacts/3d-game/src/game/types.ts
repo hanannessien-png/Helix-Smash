@@ -23,4 +23,6 @@ export interface LevelColors {
 export interface LevelData {
   rings: RingData[];
   colors: LevelColors;
+  /** Auto-rotation speed of the tower in rad/s (sign = direction). */
+  rotationSpeed: number;
 }

@@ -31,9 +31,9 @@ export function Screens() {
       </AnimatePresence>
 
       {screen === 'loading' && (
-        <div className="absolute inset-0 z-[100] bg-black flex flex-col items-center justify-center">
-          <div className="w-16 h-16 border-4 border-white border-t-transparent rounded-full animate-spin"></div>
-          <div className="mt-4 font-black uppercase tracking-widest text-white animate-pulse text-glow">LOADING</div>
+        <div className="absolute inset-0 z-[100] bg-white flex flex-col items-center justify-center">
+          <div className="w-16 h-16 border-4 border-slate-200 border-t-blue-500 rounded-full animate-spin"></div>
+          <div className="mt-6 font-black uppercase tracking-widest text-slate-400 animate-pulse">LOADING</div>
         </div>
       )}
     </>

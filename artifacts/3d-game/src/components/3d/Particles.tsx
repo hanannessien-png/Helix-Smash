@@ -1,4 +1,4 @@
-import { useRef, useMemo } from 'react';
+import { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -40,17 +40,19 @@ export function BreakParticles({ position, color, onComplete }: BreakParticlesPr
     return arr;
   }, [position]);
 
-  const mat = useMemo(() => new THREE.MeshPhysicalMaterial({
+  const mat = useMemo(() => new THREE.MeshStandardMaterial({
     color: color,
-    roughness: 0.3,
-    metalness: 0.1,
-    clearcoat: 1.0,
-    emissive: color,
-    emissiveIntensity: 0.2
+    roughness: 0.4,
+    metalness: 0.1
   }), [color]);
 
   const geom = useMemo(() => new THREE.IcosahedronGeometry(1, 0), []);
   const age = useRef(0);
+
+  // Dispose GPU resources when the burst unmounts (frequent on every smash —
+  // leaking these adds up fast on mobile).
+  useEffect(() => () => mat.dispose(), [mat]);
+  useEffect(() => () => geom.dispose(), [geom]);
 
   useFrame((state, delta) => {
     age.current += delta;

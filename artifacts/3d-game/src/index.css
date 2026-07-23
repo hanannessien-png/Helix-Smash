@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @plugin "@tailwindcss/typography";
@@ -35,9 +35,9 @@
   --color-destructive: hsl(var(--destructive));
   --color-destructive-foreground: hsl(var(--destructive-foreground));
 
-  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
-  --font-display: 'Outfit', system-ui, sans-serif;
-  --font-mono: 'Space Mono', monospace;
+  --font-sans: 'Nunito', system-ui, sans-serif;
+  --font-display: 'Nunito', system-ui, sans-serif;
+  --font-mono: 'Nunito', system-ui, sans-serif;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -46,36 +46,36 @@
 }
 
 :root, .dark {
-  /* Minimal High-End Palette */
-  --background: 240 5% 6%;
-  --foreground: 0 0% 98%;
+  /* Hyper-Casual Bright Palette */
+  --background: 0 0% 100%;
+  --foreground: 220 15% 15%;
   
-  --card: 240 5% 10%;
-  --card-foreground: 0 0% 98%;
-  --card-border: 240 5% 15%;
+  --card: 0 0% 100%;
+  --card-foreground: 220 15% 15%;
+  --card-border: 220 15% 90%;
 
-  --popover: 240 5% 10%;
-  --popover-foreground: 0 0% 98%;
-  --popover-border: 240 5% 15%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 220 15% 15%;
+  --popover-border: 220 15% 90%;
 
-  --primary: 0 0% 100%;
-  --primary-foreground: 240 5% 6%;
+  --primary: 195 100% 50%;
+  --primary-foreground: 0 0% 100%;
   
-  --secondary: 240 5% 15%;
-  --secondary-foreground: 0 0% 98%;
+  --secondary: 220 15% 95%;
+  --secondary-foreground: 220 15% 15%;
   
-  --muted: 240 5% 15%;
-  --muted-foreground: 240 5% 65%;
+  --muted: 220 15% 95%;
+  --muted-foreground: 220 15% 60%;
   
-  --accent: 240 5% 20%;
-  --accent-foreground: 0 0% 98%;
+  --accent: 220 15% 95%;
+  --accent-foreground: 220 15% 15%;
   
-  --destructive: 0 84% 60%;
+  --destructive: 340 100% 60%;
   --destructive-foreground: 0 0% 100%;
 
-  --border: 240 5% 15%;
-  --input: 240 5% 15%;
-  --ring: 0 0% 100%;
+  --border: 220 15% 90%;
+  --input: 220 15% 90%;
+  --ring: 195 100% 50%;
 
   --radius: 1rem;
 }
@@ -85,8 +85,7 @@
     @apply border-border;
   }
   body {
-    @apply font-sans antialiased bg-background text-foreground;
-    color-scheme: dark;
+    @apply font-sans antialiased text-slate-800;
     overflow: hidden;
     touch-action: none;
     user-select: none;
@@ -99,23 +98,23 @@
 }
 
 @layer utilities {
-  .text-shadow-sm {
-    text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  .text-outline {
+    text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff, 0px 2px 4px rgba(0,0,0,0.15);
   }
-  .text-shadow-md {
-    text-shadow: 0 4px 8px rgba(0,0,0,0.12), 0 2px 4px rgba(0,0,0,0.08);
+  .text-outline-dark {
+    text-shadow: -2px -2px 0 #1e293b, 2px -2px 0 #1e293b, -2px 2px 0 #1e293b, 2px 2px 0 #1e293b, 0px 4px 8px rgba(0,0,0,0.3);
   }
-  .text-shadow-lg {
-    text-shadow: 0 15px 30px rgba(0,0,0,0.11), 0 5px 15px rgba(0,0,0,0.08);
+  .hyper-panel {
+    @apply bg-white border-b-4 border-slate-200 rounded-[2rem] shadow-xl text-slate-800;
   }
-  .text-glow {
-    text-shadow: 0 0 20px currentColor;
+  .hyper-btn {
+    @apply bg-white text-slate-800 border-2 border-slate-100 border-b-[6px] active:border-b-2 active:translate-y-[4px] rounded-2xl transition-all font-black uppercase tracking-wider flex items-center justify-center;
   }
-  .glass-panel {
-    @apply bg-white/5 backdrop-blur-xl border border-white/10 shadow-2xl;
+  .hyper-btn-primary {
+    @apply bg-[#00D1FF] text-white border-2 border-[#009BCC] border-b-[6px] active:border-b-2 active:translate-y-[4px] rounded-2xl transition-all font-black uppercase tracking-wider flex items-center justify-center;
   }
-  .glass-button {
-    @apply bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-all shadow-lg active:scale-95;
+  .hyper-btn-danger {
+    @apply bg-[#FF2A7A] text-white border-2 border-[#CC1E5F] border-b-[6px] active:border-b-2 active:translate-y-[4px] rounded-2xl transition-all font-black uppercase tracking-wider flex items-center justify-center;
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;

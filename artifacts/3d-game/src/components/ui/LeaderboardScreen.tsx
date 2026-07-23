@@ -15,27 +15,25 @@ export function LeaderboardScreen() {
       animate={{ x: 0 }}
       exit={{ x: "-100%" }}
       transition={{ type: "spring", bounce: 0, duration: 0.4 }}
-      className="absolute inset-0 z-50 bg-background/90 backdrop-blur-xl flex flex-col"
+      className="absolute inset-0 z-50 bg-slate-50 flex flex-col"
     >
-      <div className="flex items-center gap-4 p-6 border-b border-white/10 glass-panel rounded-b-3xl">
+      <div className="flex items-center gap-4 p-6 bg-white border-b-4 border-slate-200 shadow-sm z-10">
         <motion.button 
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
           onClick={() => setScreen('menu')} 
-          className="p-3 glass-button rounded-full"
+          className="p-3 hyper-btn !rounded-full"
         >
-          <ArrowLeft className="w-6 h-6 text-white" />
+          <ArrowLeft className="w-6 h-6 text-slate-800" />
         </motion.button>
-        <h2 className="text-2xl font-black uppercase tracking-widest text-white">Leaders</h2>
+        <h2 className="text-2xl font-black uppercase tracking-widest text-slate-800">Leaders</h2>
       </div>
 
       <div className="flex-1 p-6 overflow-y-auto no-scrollbar flex flex-col gap-4">
-        <div className="glass-panel p-5 rounded-3xl flex items-center justify-between border-2 border-white/20">
+        <div className="hyper-panel p-5 flex items-center justify-between border-blue-400 bg-blue-50">
           <div className="flex items-center gap-4">
-            <div className="font-black text-xl text-white/50 w-8">#1</div>
-            <div className="font-bold uppercase tracking-widest text-white">You</div>
+            <div className="font-black text-xl text-blue-400 w-8">#1</div>
+            <div className="font-black uppercase tracking-widest text-slate-800">You</div>
           </div>
-          <div className="font-mono text-xl font-black text-white">{highScore}</div>
+          <div className="font-black text-2xl text-blue-600">{highScore}</div>
         </div>
 
         {[
@@ -43,12 +41,12 @@ export function LeaderboardScreen() {
           { name: 'HelixKing', score: Math.max(0, highScore - 2500) },
           { name: 'DropZone', score: Math.max(0, highScore - 4000) },
         ].map((p, i) => (
-          <div key={i} className="glass-panel p-5 rounded-3xl flex items-center justify-between opacity-70">
+          <div key={i} className="hyper-panel p-5 flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="font-black text-xl text-white/30 w-8">#{i+2}</div>
-              <div className="font-bold uppercase tracking-widest text-white/80">{p.name}</div>
+              <div className="font-black text-xl text-slate-300 w-8">#{i+2}</div>
+              <div className="font-black uppercase tracking-widest text-slate-600">{p.name}</div>
             </div>
-            <div className="font-mono text-lg font-black text-white/80">{p.score}</div>
+            <div className="font-black text-xl text-slate-500">{p.score}</div>
           </div>
         ))}
       </div>
