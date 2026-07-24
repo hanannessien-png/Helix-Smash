@@ -69,7 +69,7 @@ export function GameOver() {
         </div>
 
         <div className="flex flex-col gap-4">
-          {canContinue && (
+          {canContinue && adManager.adsAvailable && (
             <motion.button 
               onClick={handleContinue}
               disabled={adLoading}

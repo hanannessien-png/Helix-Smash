@@ -1,0 +1,200 @@
+================================================================================
+NEON HELIX DROP (Helix-Smash) — ADS: WHAT NEEDS FIXING IN THE WEB CODE
+================================================================================
+Repo      : Helix-Smash / artifacts/3d-game  (React + Vite + Three.js)
+Audience  : the web developer who owns the website code
+Date       : 2026-07-23
+
+Current state: ads DO NOT display. The ad layer is a well-built set of
+placeholders — cooldowns, frequency caps and fail-safe behaviour are already
+implemented, but every actual ad call is a `console.log` stub marked
+"REAL AD CALL HERE". Nothing is broken; it was simply never wired up.
+
+This document lists (A) a decision that must be made first, (B) what you can
+and should fix in the web repo, and (C) what genuinely cannot be done from the
+web code, so that half is not scoped to you.
+
+
+================================================================================
+A. DECISION REQUIRED BEFORE ANY CODE IS WRITTEN
+================================================================================
+There are two incompatible ad technologies, and the correct one depends on how
+the game is packaged for Google Play. Please get a definitive answer before
+starting — choosing wrong means the work is thrown away.
+
+  OPTION 1 — TWA wrapper (what PUBLISHING.md in this repo currently assumes)
+    Ad tech : AdMob H5 Games Ads / AdSense  (a WEB ad product)
+    Impact  : requires its own separate Google approval, AND the five AdMob
+              unit IDs already sitting in AdManager.ts become UNUSABLE.
+
+  OPTION 2 — Capacitor wrapper  (what the Android build actually uses today)
+    Ad tech : the native AdMob SDK, via a Capacitor AdMob plugin
+    Impact  : the existing AdMob unit IDs work as-is. No H5 approval needed.
+
+The Android app that has already been built and signed uses OPTION 2
+(Capacitor). Unless you are told otherwise, code against Option 2.
+
+NOTE: PUBLISHING.md in this repo still describes Option 1. It is out of date.
+Please update it once the target is confirmed (see step 7).
+
+
+================================================================================
+B. WHAT TO FIX IN THE WEB REPO
+================================================================================
+
+--------------------------------------------------------------------------------
+1. VERIFY ALL FIVE ADMOB IDs IN THE ADMOB CONSOLE
+--------------------------------------------------------------------------------
+File: src/game/AdManager.ts  (AD_CONFIG, lines ~21-25)
+
+    admobAppId          : ca-app-pub-6225158226956884~9266218136
+    appOpenAdUnitId     : ca-app-pub-6225158226956884/1196156421
+    bannerAdUnitId      : ca-app-pub-6225158226956884/1176689133
+    interstitialAdUnitId: ca-app-pub-6225158226956884/8823365007
+    rewardedAdUnitId    : ca-app-pub-6225158226956884/2653422332
+
+These look well-formed (the publisher ID is 16 digits, which is correct), but
+please confirm each one against the AdMob console before anyone builds on them.
+
+WHY THIS MATTERS: another game in this same batch (Block Blast) shipped with an
+App ID that had 15 digits instead of 16. The Google Mobile Ads SDK validates the
+App ID inside a ContentProvider that Android creates BEFORE the app's own code
+runs, so an invalid ID is an instant, unrecoverable crash on launch — no splash
+screen, no error the user can act on. It crashed 100% of launches until fixed.
+
+
+--------------------------------------------------------------------------------
+2. FIX THE REWARDED-AD "FAIL OPEN" BUG   *** REVENUE-AFFECTING ***
+--------------------------------------------------------------------------------
+File: src/game/AdManager.ts  ->  showRewarded()
+Used by: src/components/ui/GameOver.tsx:17  ("Continue with Ad")
+
+Current behaviour: the reward is granted unconditionally — when ads are
+disabled it calls onReward() immediately, and the placeholder path grants the
+reward on a 2-second timer with no ad involved.
+
+Required contract:
+    onReward()  -> fires ONLY on a verified "user earned reward" callback
+    onClose()   -> fires ALWAYS (dismiss, error, or no-fill)
+
+If this ships as-is with real ads wired in, players receive free continues
+whenever an ad fails to load. This is a genuine bug in the current code, not
+just an unfinished stub, and it should be fixed regardless of which ad path is
+chosen.
+
+
+--------------------------------------------------------------------------------
+3. REMOVE THE SIMULATED FAILURE
+--------------------------------------------------------------------------------
+File: src/game/AdManager.ts  ->  showInterstitial()
+
+    if (Math.random() > 0.8) { ...resolve(false) }
+
+This fakes a 20% no-fill rate for demo purposes. Harmless today, but it will
+silently discard one in five real interstitials once the SDK is connected.
+
+
+--------------------------------------------------------------------------------
+4. MAKE THE AD LAYER INJECTABLE   *** MOST IMPORTANT STRUCTURAL CHANGE ***
+--------------------------------------------------------------------------------
+File: src/game/AdManager.ts
+
+Do not hardcode an ad SDK into AdManager. Instead, have AdManager delegate to a
+provider object exposing the four operations, for example:
+
+    export interface AdProvider {
+      showAppOpen(): Promise<void>;
+      showInterstitial(): Promise<boolean>;
+      showRewarded(onReward: () => void, onClose: () => void): void;
+      mountBanner(el: HTMLElement): void;
+      unmountBanner(): void;
+    }
+
+    // default: a no-op provider, so plain web builds and local dev still work
+    adManager.setProvider(myProvider);
+
+Keep ALL existing cooldown, frequency-cap and retry logic inside AdManager —
+only the raw "show an ad" calls move into the provider.
+
+WHY: the native implementation cannot run in a browser. With this seam, you can
+build and test everything in the browser against the no-op provider, and the
+native provider is injected by the Android wrapper. Without this seam, whoever
+builds the wrapper has to rewrite your work.
+
+
+--------------------------------------------------------------------------------
+5. DO NOT CHANGE THE PUBLIC METHOD SIGNATURES
+--------------------------------------------------------------------------------
+These three call sites depend on the current contracts:
+
+    src/App.tsx:47                      adManager.showAppOpenAd()
+    src/components/ui/LevelComplete.tsx:18   adManager.showInterstitial()
+    src/components/ui/GameOver.tsx:17        adManager.showRewarded(...)
+
+Signatures to preserve:
+    showAppOpenAd()   : Promise<void>
+    showInterstitial(): Promise<boolean>
+    showRewarded(onReward: () => void, onClose: () => void): void
+
+Hard rule: gameplay must NEVER block or break because an ad failed to load,
+timed out, or was dismissed. Every failure path must still resolve/continue.
+The existing code already honours this — please keep it that way.
+
+
+--------------------------------------------------------------------------------
+6. BANNER SLOT CLEAN-UP
+--------------------------------------------------------------------------------
+File: src/components/ui/AdBanner.tsx
+
+Already correct: the banner shows only on the menu and game-over screens, never
+during gameplay, so it cannot cover the controls. Keep that behaviour.
+
+To do:
+  - remove the visible "Banner Ad" placeholder text
+  - mount the real banner into the existing #ad-banner-slot container
+  - if no ad loads, collapse the 56px strip instead of leaving a blank white bar
+
+
+--------------------------------------------------------------------------------
+7. UPDATE PUBLISHING.md
+--------------------------------------------------------------------------------
+It currently documents the TWA + H5 Games Ads route (Option 1). Once the target
+is confirmed, update it so the next person is not misled.
+
+
+================================================================================
+C. WHAT CANNOT BE DONE FROM THE WEB CODE
+================================================================================
+These require the native Android (Capacitor) project and are NOT part of the
+web developer's scope:
+
+  - Native AdMob SDK calls cannot be written or tested in a browser
+  - The UMP / GDPR consent flow is native-side. Google Play will reject the
+    submission without it if the app serves EU traffic
+  - Real fill rates, revenue reporting and on-device ad rendering can only be
+    verified in the built Android app
+  - The AdMob App ID belongs in the native Android manifest, not in web code
+
+Recommended split of work:
+  WEB DEVELOPER  -> items 1 to 7 above: a clean, injectable ad abstraction with
+                    correct reward semantics, fully testable in the browser.
+  ANDROID/WRAPPER-> the native provider implementation, consent flow, manifest
+                    App ID, device testing, and Play submission.
+
+This split means nothing is duplicated and nothing is thrown away.
+
+
+================================================================================
+QUICK CHECKLIST
+================================================================================
+  [ ] Confirmed ad path: Capacitor + native AdMob  (assume this unless told otherwise)
+  [ ] All 5 AdMob IDs verified in the AdMob console
+  [ ] showRewarded() no longer grants the reward without a completed ad
+  [ ] Math.random() simulated failure removed from showInterstitial()
+  [ ] AdManager delegates to an injectable AdProvider; no-op provider is default
+  [ ] Cooldown / frequency-cap / retry logic still lives in AdManager
+  [ ] Public method signatures unchanged; all 3 call sites still work
+  [ ] Gameplay never blocks when an ad fails, times out, or is dismissed
+  [ ] Banner placeholder text removed; empty slot collapses cleanly
+  [ ] PUBLISHING.md updated to match the chosen path
+================================================================================
